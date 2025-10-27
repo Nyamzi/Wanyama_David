@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="max-width: 400px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0px 0px 10px rgba(0,0,0,0.1);">
+  <h2>Create an Account</h2>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div id="flash-container">
+        {% for category, message in messages %}
+          <div class="flash-message flash-{{ category }}">{{ message|safe }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <form method="POST" action="/register">
+    <!-- Username Field -->
+    <label>Username:</label>
+    <input type="text" id="username" name="username" value="{{ username or '' }}" required style="width:100%; padding:8px; margin:5px 0;">
+    <div id="username-feedback" style="color:red; margin-bottom:5px;"></div>
+    <div id="suggestions" style="margin-bottom:10px;"></div>
+
+    <!-- Password Field -->
+    <label>Password:</label>
+    <input type="password" id="password" name="password" required onkeyup="checkPasswordStrength()" style="width:100%; padding:8px; margin:5px 0;">
+
+    <!-- Strength bar & message hidden initially -->
+    <div class="strength-bar" id="strengthBar" style="display:none; height:8px; background:#ddd; border-radius:5px; margin-top:5px;">
+      <div id="strengthFill" style="height:100%; width:0%; border-radius:5px;"></div>
+    </div>
+    <small id="passwordMessage" style="display:none;"></small>
+
+    <!-- Submit Button -->
+    <button type="submit" style="width:100%; padding:10px; margin-top:10px; background:#007bff; color:white; border:none; border-radius:5px;">Register</button>
+    <p style="text-align:center; margin-top:10px;">Already have an account? <a href="/login">Login</a></p>
+  </form>
+</div>
+
+<script>
+  // ---------------- Password Strength & Hints ----------------
+  function checkPasswordStrength() {
+    const password = document.getElementById('password').value;
+    const message = document.getElementById('passwordMessage');
+    const fill = document.getElementById('strengthFill');
+    const bar = document.getElementById('strengthBar');
+
+    if (password.length === 0) {
+        // Hide bar and message if password is empty
+        bar.style.display = 'none';
+        message.style.display = 'none';
+        return;
+    }
+
+    bar.style.display = 'block';
+    message.style.display = 'block';
+
+    let strength = 0;
+    let feedback = [];
+
+    if (password.length >= 8) strength++; else feedback.push("at least 8 characters");
+    if (password.match(/[a-z]/)) strength++; else feedback.push("a lowercase letter");
+    if (password.match(/[A-Z]/)) strength++; else feedback.push("an uppercase letter");
+    if (password.match(/\d/)) strength++; else feedback.push("a number");
+    if (password.match(/[!@#$%^&*(),.?\":{}|<>]/)) strength++; else feedback.push("a special character (!@#$...)");
+
+    // Update strength bar
+    switch(strength){
+      case 0: case 1: fill.style.width="20%"; fill.style.background="red"; break;
+      case 2: fill.style.width="40%"; fill.style.background="orange"; break;
+      case 3: fill.style.width="60%"; fill.style.background="gold"; break;
+      case 4: fill.style.width="80%"; fill.style.background="lightgreen"; break;
+      case 5: fill.style.width="100%"; fill.style.background="green"; break;
+    }
+
+    // Textual hints
+    if(feedback.length > 0){
+        message.style.color = "red";
+        message.textContent = "Add: " + feedback.join(", ");
+    } else {
+        message.style.color = "green";
+        message.textContent = "Password is strong!";
+    }
+  }
+
+  // ---------------- Real-Time Username Check ----------------
+  const usernameInput = document.getElementById('username');
+  const feedback = document.getElementById('username-feedback');
+  const suggestionsDiv = document.getElementById('suggestions');
+
+  usernameInput.addEventListener('input', function() {
+      const username = this.value.trim();
+      if (!username) {
+          feedback.textContent = '';
+          suggestionsDiv.innerHTML = '';
+          return;
+      }
+
+      fetch('/check_username', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username })
+      })
+      .then(res => res.json())
+      .then(data => {
+          if (data.taken) {
+              feedback.textContent = 'Username already taken!';
+              suggestionsDiv.innerHTML = '<p style="font-size:0.9em;">Suggestions:</p>';
+              data.suggestions.forEach(s => {
+                  const btn = document.createElement('button');
+                  btn.type = "button";
+                  btn.textContent = s;
+                  btn.style.margin = "3px";
+                  btn.style.padding = "5px 8px";
+                  btn.style.border = "1px solid #007bff";
+                  btn.style.background = "white";
+                  btn.style.color = "#007bff";
+                  btn.style.borderRadius = "5px";
+                  btn.style.cursor = "pointer";
+                  btn.addEventListener('click', () => usernameInput.value = s);
+                  suggestionsDiv.appendChild(btn);
+              });
+          } else {
+              feedback.textContent = '';
+              suggestionsDiv.innerHTML = '';
+          }
+      });
+  });
+</script>
+{% endblock %}

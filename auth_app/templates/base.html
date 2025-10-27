@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ title or "Design Patterns" }}</title>
+  <style>
+    body { font-family: Arial, sans-serif; background-color: #f0f2f5; padding: 20px; }
+    .flash-message {
+      padding: 10px 15px;
+      margin-bottom: 10px;
+      border-radius: 5px;
+      color: white;
+      opacity: 1;
+      transition: opacity 0.5s ease-out;
+    }
+    .flash-success { background-color: #28a745; }
+    .flash-danger { background-color: #dc3545; }
+    .flash-warning { background-color: #ffc107; color: black; }
+    .flash-info { background-color: #17a2b8; }
+  </style>
+</head>
+<body>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div id="flash-container">
+        {% for category, message in messages %}
+          <div class="flash-message flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+
+  <script>
+    // Auto-hide flash messages after 5 seconds
+    setTimeout(() => {
+      const flashContainer = document.getElementById('flash-container');
+      if (flashContainer) {
+        flashContainer.style.opacity = '0';
+        setTimeout(() => flashContainer.remove(), 500);
+      }
+    }, 5000); // 5 seconds
+  </script>
+
+</body>
+</html>
